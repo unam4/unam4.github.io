@@ -16,12 +16,12 @@
   <meta name="author" content="unam4">
   <meta name="keywords" content="">
   
-    <meta name="description" content="分析高版本 JDK 下 JNDI&#x2F;LDAP 限制之外的 RMI Registry 攻击面：registry stub 在 bind&#x2F;rebind&#x2F;unbind&#x2F;list&#x2F;lookup 时对返回值或异常对象的反序列化，以及 JDK17&#x2F;21&#x2F;25 下的 gadget 适配与复现。">
+    <meta name="description" content="分析 JDK 11–27 下 JNDI&#x2F;LDAP 限制之外的 RMI Registry 攻击面：registry stub 在 bind&#x2F;rebind&#x2F;unbind&#x2F;list&#x2F;lookup 时对返回值或异常对象的反序列化，以及 JDK17&#x2F;21&#x2F;25&#x2F;26&#x2F;27 的 gadget 适配与复现。">
 <meta property="og:type" content="article">
-<meta property="og:title" content="高版本JDK 下：JNDI 三层防护之外的 Registry 打法">
+<meta property="og:title" content="jndi打穿jdk：JNDI 三层防护之外的 Registry 打法">
 <meta property="og:url" content="https://unam4.github.io/2026/12/04/%E9%AB%98%E7%89%88%E6%9C%ACJDK%E4%B8%8B-JNDI%E4%B8%89%E5%B1%82%E9%98%B2%E6%8A%A4%E4%B9%8B%E5%A4%96%E7%9A%84Registry%E6%89%93%E6%B3%95/index.html">
 <meta property="og:site_name" content="unam4">
-<meta property="og:description" content="分析高版本 JDK 下 JNDI&#x2F;LDAP 限制之外的 RMI Registry 攻击面：registry stub 在 bind&#x2F;rebind&#x2F;unbind&#x2F;list&#x2F;lookup 时对返回值或异常对象的反序列化，以及 JDK17&#x2F;21&#x2F;25 下的 gadget 适配与复现。">
+<meta property="og:description" content="分析 JDK 11–27 下 JNDI&#x2F;LDAP 限制之外的 RMI Registry 攻击面：registry stub 在 bind&#x2F;rebind&#x2F;unbind&#x2F;list&#x2F;lookup 时对返回值或异常对象的反序列化，以及 JDK17&#x2F;21&#x2F;25&#x2F;26&#x2F;27 的 gadget 适配与复现。">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://unam4.github.io/2026/12/04/%E9%AB%98%E7%89%88%E6%9C%ACJDK%E4%B8%8B-JNDI%E4%B8%89%E5%B1%82%E9%98%B2%E6%8A%A4%E4%B9%8B%E5%A4%96%E7%9A%84Registry%E6%89%93%E6%B3%95/Pasted-image-20261202212430.png">
 <meta property="og:image" content="https://unam4.github.io/2026/12/04/%E9%AB%98%E7%89%88%E6%9C%ACJDK%E4%B8%8B-JNDI%E4%B8%89%E5%B1%82%E9%98%B2%E6%8A%A4%E4%B9%8B%E5%A4%96%E7%9A%84Registry%E6%89%93%E6%B3%95/Pasted-image-20261202212441.png">
@@ -58,7 +58,7 @@
     <meta name="referrer" content="no-referrer-when-downgrade">
   
   
-  <title>高版本JDK 下：JNDI 三层防护之外的 Registry 打法 - unam4</title>
+  <title>jndi打穿jdk：JNDI 三层防护之外的 Registry 打法 - unam4</title>
 
   <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
 
@@ -236,7 +236,7 @@
       <div class="banner-text text-center fade-in-up">
         <div class="h2">
           
-            <span id="subtitle" data-typed-text="高版本JDK 下：JNDI 三层防护之外的 Registry 打法"></span>
+            <span id="subtitle" data-typed-text="jndi打穿jdk：JNDI 三层防护之外的 Registry 打法"></span>
           
         </div>
 
@@ -259,7 +259,7 @@
       <span class="post-meta mr-2">
         <i class="iconfont icon-chart"></i>
         
-          479 字
+          567 字
         
       </span>
     
@@ -270,7 +270,7 @@
         
         
         
-          4 分钟
+          5 分钟
         
       </span>
     
@@ -307,7 +307,7 @@
       <div class="container nopadding-x-md" id="board-ctn">
         <div id="board">
           <article class="post-content mx-auto">
-            <h1 id="seo-header">高版本JDK 下：JNDI 三层防护之外的 Registry 打法</h1>
+            <h1 id="seo-header">jndi打穿jdk：JNDI 三层防护之外的 Registry 打法</h1>
             
             
               <div class="markdown-body">
@@ -315,6 +315,11 @@
                 <blockquote>
 <p><strong>免责声明</strong>：本文仅供安全研究与学习交流使用，请勿将文中技术用于未经授权的测试或攻击。文中观点仅代表作者个人，与任何组织无关。如有侵权、内容异议或其他不便，请联系作者（GitHub：<a target="_blank" rel="noopener" href="https://github.com/unam4">@unam4</a>）删除。</p>
 </blockquote>
+<h2 id="影响版本"><a href="#影响版本" class="headerlink" title="影响版本"></a>影响版本</h2><ul>
+<li><strong>JDK 11 – 27</strong>：默认不启用全局 <code>jdk.serialFilter</code>，客户端侧也没有对应的反序列化过滤器；RMI Registry 的 <code>list</code> &#x2F; <code>lookup</code> &#x2F; <code>bind</code> &#x2F; <code>rebind</code> &#x2F; <code>unbind</code> 都可以触发服务端返回值或异常对象的反序列化。</li>
+<li>实测覆盖 <strong>JDK 17 &#x2F; 21 &#x2F; 25 &#x2F; 26 &#x2F; 27</strong>。JDK 27 起 <code>TemplatesImpl</code> 需要显式开启 <code>jdk.xml.enableTemplatesImplDeserialization=true</code>，可以改用 JDBC gadget。</li>
+<li>JDK 8 – 10 同样存在 RMI Registry 反序列化面，但不是本文“绕过 JNDI 三层防护”的重点。</li>
+</ul>
 <h3 id="0x01-jndi现状"><a href="#0x01-jndi现状" class="headerlink" title="0x01  jndi现状"></a>0x01  jndi现状</h3><p>高版本的jdk renference 是白名单、ldap触发本地反序列化和trustURLCodebase在高版本都做了限制，使得在高jdk上使用jdni攻击面缩窄。但rmi在通信的时候也是序列化通信，jdk一直没有对rmi通信进行限制，所以可以通过rmi在高版本jdk走本地反序列化完成rce。</p>
 <p><img src="/2026/12/04/%E9%AB%98%E7%89%88%E6%9C%ACJDK%E4%B8%8B-JNDI%E4%B8%89%E5%B1%82%E9%98%B2%E6%8A%A4%E4%B9%8B%E5%A4%96%E7%9A%84Registry%E6%89%93%E6%B3%95/Pasted-image-20261202212430.png" srcset="/img/loading.gif" lazyload alt="Pasted image 20261202212430.png"></p>
 <p><img src="/2026/12/04/%E9%AB%98%E7%89%88%E6%9C%ACJDK%E4%B8%8B-JNDI%E4%B8%89%E5%B1%82%E9%98%B2%E6%8A%A4%E4%B9%8B%E5%A4%96%E7%9A%84Registry%E6%89%93%E6%B3%95/Pasted-image-20261202212441.png" srcset="/img/loading.gif" lazyload alt="Pasted image 20261202212441.png"></p>
@@ -383,7 +388,7 @@ jdk25、jdk26 下bind ,rebind 都能触发</p>
 
   <div class="license-box my-3">
     <div class="license-title">
-      <div>高版本JDK 下：JNDI 三层防护之外的 Registry 打法</div>
+      <div>jndi打穿jdk：JNDI 三层防护之外的 Registry 打法</div>
       <div>https://unam4.github.io/2026/12/04/高版本JDK下-JNDI三层防护之外的Registry打法/</div>
     </div>
     <div class="license-meta">
@@ -427,6 +432,12 @@ jdk25、jdk26 下bind ,rebind 都能触发</p>
                 <div class="post-prevnext my-3">
                   <article class="post-prev col-6">
                     
+                    
+                      <a href="/2026/12/04/c3p0-CVE-2026-55153-%E6%8C%96%E6%8E%98/" title="c3p0 CVE-2026-55153 挖掘">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">c3p0 CVE-2026-55153 挖掘</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
                     
                   </article>
                   <article class="post-next col-6">

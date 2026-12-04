@@ -336,13 +336,13 @@
 <p>这里我用构造函数无法使用，所以改成set方法后可以进行出发。</p>
 <p>这里我加了一点功能，然后把这个恶意类编译后替换原本的nashorn.jar。这样我们就可以借助上次，然后利用ch.qos.logback.core.rolling.helper.RenameUtil.renameByCopying 写入到jre&#x2F;ext&#x2F;lib。</p>
 <p>然后利用定时任务调用fj进行触发。 其实这里也不用nashorn吧，自己找下jre&#x2F;lib、 jre&#x2F;lib&#x2F;ext 中jar包，进行替代。</p>
-<h3 id="0x05-复现"><a href="#0x05-复现" class="headerlink" title="0x05 复现"></a>0x05 复现</h3><p><a target="_blank" rel="noopener" href="http://192.168.0.104:8083/monitor/server">http://192.168.0.104:8083/monitor/server</a></p>
+<h3 id="0x05-复现"><a href="#0x05-复现" class="headerlink" title="0x05 复现"></a>0x05 复现</h3><p><a target="_blank" rel="noopener" href="http://192.0.2.1:8083/monitor/server">http://192.0.2.1:8083/monitor/server</a></p>
 <p><img src="/2025/12/01/ruoyi%E5%88%A9%E7%94%A8bypatch%E8%BF%9B%E8%A1%8Crce/attach-462a2e167f78114cad71cc58f45feb17745e3aba.png" srcset="/img/loading.gif" lazyload alt="图片.png"></p>
 <p>拿到项目和jre目录、</p>
-<p><a target="_blank" rel="noopener" href="http://192.168.0.104:8083/common/upload">http://192.168.0.104:8083/common/upload</a></p>
+<p><a target="_blank" rel="noopener" href="http://192.0.2.1:8083/common/upload">http://192.0.2.1:8083/common/upload</a></p>
 <p><img src="/2025/12/01/ruoyi%E5%88%A9%E7%94%A8bypatch%E8%BF%9B%E8%A1%8Crce/attach-7363d420ee2db977945e7663a8cb11bc06bb6e12.png" srcset="/img/loading.gif" lazyload alt="图片.png">  </p>
 <p>拿到上传目录</p>
-<p><a target="_blank" rel="noopener" href="http://192.168.0.104:8083/monitor/job/edit">http://192.168.0.104:8083/monitor/job/edit</a></p>
+<p><a target="_blank" rel="noopener" href="http://192.0.2.1:8083/monitor/job/edit">http://192.0.2.1:8083/monitor/job/edit</a></p>
 <p><img src="/2025/12/01/ruoyi%E5%88%A9%E7%94%A8bypatch%E8%BF%9B%E8%A1%8Crce/attach-e09d0e025a4a4c3717c8234f5477849961798c8a.png" srcset="/img/loading.gif" lazyload alt="图片.png"></p>
 <p>调用ch.qos.logback.core.rolling.helper.RenameUtil.renameByCopying 替换nashorn.jar</p>
 <p><img src="/2025/12/01/ruoyi%E5%88%A9%E7%94%A8bypatch%E8%BF%9B%E8%A1%8Crce/attach-f6f40c1eabe45ae8eae7c9d140fb333bad728470.png" srcset="/img/loading.gif" lazyload alt="图片.png"></p>

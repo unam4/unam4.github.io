@@ -238,15 +238,101 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/12/04/Apache-HertzBeat-JDBC-RCE/" target="_self">
+          Apache HertzBeat JDBC RCE
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/Apache-HertzBeat-JDBC-RCE/" target="_self">
+        <div>
+          分析 Apache HertzBeat 1.8.0 监控检测接口的 JDBC URL 校验绕过，通过 H2 init/trigger 参数实现远程命令执行，并给出修复建议。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-04 13:15" pubdate>
+              2026-12-04
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E6%BC%8F%E6%B4%9E%E5%88%86%E6%9E%90/">#漏洞分析</a>
+            
+              <a href="/tags/%E6%BC%8F%E6%B4%9E%E5%A4%8D%E7%8E%B0/">#漏洞复现</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/04/c3p0-CVE-2026-55153-%E6%8C%96%E6%8E%98/" target="_self">
+          c3p0 CVE-2026-55153 挖掘
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/c3p0-CVE-2026-55153-%E6%8C%96%E6%8E%98/" target="_self">
+        <div>
+          分析 c3p0 0.13.0 中 C3P0JavaBeanObjectFactory 的 JavaBean setter 攻击面，从 JndiRefDataSourceBase 反序列化到 JEditorPane → JSVGCanvas → Batik SVG/JAR 的完整链路与修复建议。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-04 13:15" pubdate>
+              2026-12-04
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E6%BC%8F%E6%B4%9E%E5%88%86%E6%9E%90/">#漏洞分析</a>
+            
+              <a href="/tags/java%E5%8F%8D%E5%BA%8F%E5%88%97%E5%8C%96/">#java反序列化</a>
+            
+              <a href="/tags/gadget/">#gadget</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/12/04/%E9%AB%98%E7%89%88%E6%9C%ACJDK%E4%B8%8B-JNDI%E4%B8%89%E5%B1%82%E9%98%B2%E6%8A%A4%E4%B9%8B%E5%A4%96%E7%9A%84Registry%E6%89%93%E6%B3%95/" target="_self">
-          高版本JDK 下：JNDI 三层防护之外的 Registry 打法
+          jndi打穿jdk：JNDI 三层防护之外的 Registry 打法
         </a>
       </h2>
 
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/%E9%AB%98%E7%89%88%E6%9C%ACJDK%E4%B8%8B-JNDI%E4%B8%89%E5%B1%82%E9%98%B2%E6%8A%A4%E4%B9%8B%E5%A4%96%E7%9A%84Registry%E6%89%93%E6%B3%95/" target="_self">
         <div>
-          分析高版本 JDK 下 JNDI/LDAP 限制之外的 RMI Registry 攻击面：registry stub 在 bind/rebind/unbind/list/lookup 时对返回值或异常对象的反序列化，以及 JDK17/21/25 下的 gadget 适配与复现。
+          分析 JDK 11–27 下 JNDI/LDAP 限制之外的 RMI Registry 攻击面：registry stub 在 bind/rebind/unbind/list/lookup 时对返回值或异常对象的反序列化，以及 JDK17/21/25/26/27 的 gadget 适配与复现。
         </div>
       </a>
 
@@ -563,92 +649,6 @@
               <a href="/tags/%E6%BC%8F%E6%B4%9E%E5%88%86%E6%9E%90/">#漏洞分析</a>
             
               <a href="/tags/%E6%BC%8F%E6%B4%9E%E5%A4%8D%E7%8E%B0/">#漏洞复现</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/" target="_self">
-          Java Setter方法或构造转Getter
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/" target="_self">
-        <div>
-          汇总 JDK8 与 Spring 中会把 setter/构造函数参数转成 toString() 调用的入口，分析如何把赋值语义转换为 Getter 触发，并结合 AMF、SnakeYAML、Fastjson2 讨论利用方式。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-04 11:55" pubdate>
-              2026-12-04
-            </time>
-          </div>
-        
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/java%E5%8F%8D%E5%BA%8F%E5%88%97%E5%8C%96/">#java反序列化</a>
-            
-              <a href="/tags/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1/">#代码审计</a>
-            
-              <a href="/tags/gadget/">#gadget</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/04/%E5%B8%86%E8%BD%AF%E9%9B%86%E7%BE%A4-rce/" target="_self">
-          帆软集群 rce
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/%E5%B8%86%E8%BD%AF%E9%9B%86%E7%BE%A4-rce/" target="_self">
-        <div>
-          分析 FineReport 集群模块基于 JGroups 的通信协议与反序列化入口、cluster_name 校验绕过风险，以及集群端口的防护建议。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-04 11:49" pubdate>
-              2026-12-04
-            </time>
-          </div>
-        
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/%E6%BC%8F%E6%B4%9E%E5%88%86%E6%9E%90/">#漏洞分析</a>
-            
-              <a href="/tags/java%E5%8F%8D%E5%BA%8F%E5%88%97%E5%8C%96/">#java反序列化</a>
             
           </div>
         

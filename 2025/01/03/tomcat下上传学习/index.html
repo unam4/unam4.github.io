@@ -336,7 +336,7 @@
 <p><img src="/2025/01/03/tomcat%E4%B8%8B%E4%B8%8A%E4%BC%A0%E5%AD%A6%E4%B9%A0/image-20250103124643840.png" srcset="/img/loading.gif" lazyload alt="image-20250103124643840"></p>
 <p>war包逻辑不用管了</p>
 <p><img src="/2025/01/03/tomcat%E4%B8%8B%E4%B8%8A%E4%BC%A0%E5%AD%A6%E4%B9%A0/image-20250103124905101.png" srcset="/img/loading.gif" lazyload alt="image-20250103124905101"></p>
-<p>主要就是&#x2F;Users&#x2F;snake&#x2F;tomcat&#x2F;apache-tomcat-8.5.27&#x2F;webapps 判断下面有没有新增的文件夹，排除META-INF，WEB-INF。<img src="/2025/01/03/tomcat%E4%B8%8B%E4%B8%8A%E4%BC%A0%E5%AD%A6%E4%B9%A0/image-20250103143003726.png" srcset="/img/loading.gif" lazyload alt="image-20250103143003726"></p>
+<p>主要就是&#x2F;Users&#x2F;<user>&#x2F;tomcat&#x2F;apache-tomcat-8.5.27&#x2F;webapps 判断下面有没有新增的文件夹，排除META-INF，WEB-INF。<img src="/2025/01/03/tomcat%E4%B8%8B%E4%B8%8A%E4%BC%A0%E5%AD%A6%E4%B9%A0/image-20250103143003726.png" srcset="/img/loading.gif" lazyload alt="image-20250103143003726"></p>
 <p>然后加入执行器。</p>
 <p>org.apache.catalina.startup.HostConfig.DeployDirectory#run</p>
 <p><img src="/2025/01/03/tomcat%E4%B8%8B%E4%B8%8A%E4%BC%A0%E5%AD%A6%E4%B9%A0/image-20250103143320135.png" srcset="/img/loading.gif" lazyload alt="image-20250103143320135"></p>

@@ -1,0 +1,943 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="unam4">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="汇总 JDK8 与 Spring 中会把 setter&#x2F;构造函数参数转成 toString() 调用的入口，分析如何把赋值语义转换为 Getter 触发，并结合 AMF、SnakeYAML、Fastjson2 讨论利用方式。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Java Setter方法或构造转Getter">
+<meta property="og:url" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/index.html">
+<meta property="og:site_name" content="unam4">
+<meta property="og:description" content="汇总 JDK8 与 Spring 中会把 setter&#x2F;构造函数参数转成 toString() 调用的入口，分析如何把赋值语义转换为 Getter 触发，并结合 AMF、SnakeYAML、Fastjson2 讨论利用方式。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307042826329.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260306235413723.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307023406669.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307023641341.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307011334649.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307011730049.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307012819574.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307013251822.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307013739642.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307000015351.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307000217694.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307005309856.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307011445568.png">
+<meta property="og:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307042138265.png">
+<meta property="article:published_time" content="2026-12-04T03:55:00.000Z">
+<meta property="article:modified_time" content="2026-12-04T03:55:00.000Z">
+<meta property="article:author" content="unam4">
+<meta property="article:tag" content="java反序列化">
+<meta property="article:tag" content="代码审计">
+<meta property="article:tag" content="gadget">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://unam4.github.io/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307042826329.png">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>Java Setter方法或构造转Getter - unam4</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"unam4.github.io","root":"/","version":"1.9.6","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 7.0.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>unam4&#39;s Blog</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/01.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="Java Setter方法或构造转Getter"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-04 11:55" pubdate>
+          2026年12月4日 中午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          1k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          9 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Java Setter方法或构造转Getter</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p><strong>免责声明</strong>：本文仅供安全研究与学习交流使用，请勿将文中技术用于未经授权的测试或攻击。文中观点仅代表作者个人，与任何组织无关。如有侵权、内容异议或其他不便，请联系作者（GitHub：<a target="_blank" rel="noopener" href="https://github.com/unam4">@unam4</a>）删除。</p>
+</blockquote>
+<h2 id="1-研究目标"><a href="#1-研究目标" class="headerlink" title="1. 研究目标"></a>1. 研究目标</h2><ul>
+<li>研究对象：JDK 8 与 Spring 常见类中，<code>setter</code> 或 <code>public</code> 构造函数是否会对外部对象调用 <code>toString()</code>。</li>
+<li>核心问题：当反序列化&#x2F;自动绑定把“可控对象”传入这些入口时，是否可能发生从“写入动作”到“读取 Getter&#x2F;副作用动作”的语义转换。</li>
+<li>验证范围：<ul>
+<li>JDK 8：<code>BasicComboBoxEditor</code>、<code>MetalComboBoxEditor</code>、<code>BadAttributeValueExpException</code>、<code>Rdn</code>、<code>XTextField</code></li>
+<li>Spring 5.3.31：<code>UnknownAdviceTypeException</code>、<code>Constants.ConstantException</code></li>
+</ul>
+</li>
+</ul>
+<h2 id="2-结论摘要"><a href="#2-结论摘要" class="headerlink" title="2. 结论摘要"></a>2. 结论摘要</h2><ol>
+<li>已确认多个 <code>public setter/构造函数</code> 会直接或间接调用 <code>Object.toString()</code>。</li>
+<li>这些点本身通常不是直接 RCE sink，但可作为“语义转换触发点”：把“赋值&#x2F;报错”流程变成“对象字符串化流程”。</li>
+<li>若传入对象的 <code>toString()</code> 内部触发高风险 Getter（例如连接初始化、JNDI、文件写等），可形成危险调用链。</li>
+<li>本文 PoC 使用 marker 文件验证，仅证明“调用行为真实发生”，不包含破坏性载荷。</li>
+</ol>
+<h3 id="2-1-包级命中总表"><a href="#2-1-包级命中总表" class="headerlink" title="2.1 包级命中总表"></a>2.1 包级命中总表</h3><table>
+<thead>
+<tr>
+<th>包名</th>
+<th>类名</th>
+<th>入口（public）</th>
+<th>sink 触发点</th>
+<th>所在位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>javax.swing.plaf.basic</code></td>
+<td><code>BasicComboBoxEditor</code></td>
+<td><code>setItem(Object)</code></td>
+<td><code>anObject.toString()</code></td>
+<td>JDK8 <code>src.zip</code></td>
+</tr>
+<tr>
+<td><code>javax.swing.plaf.metal</code></td>
+<td><code>MetalComboBoxEditor</code></td>
+<td><code>setItem(Object)</code>（继承）</td>
+<td>继承调用 <code>anObject.toString()</code></td>
+<td>JDK8 <code>src.zip</code></td>
+</tr>
+<tr>
+<td><code>javax.management</code></td>
+<td><code>BadAttributeValueExpException</code></td>
+<td><code>BadAttributeValueExpException(Object)</code></td>
+<td><code>val.toString()</code></td>
+<td>JDK8 <code>src.zip</code></td>
+</tr>
+<tr>
+<td><code>javax.naming.ldap</code></td>
+<td><code>Rdn</code></td>
+<td><code>Rdn(String,Object)</code></td>
+<td>异常分支字符串拼接触发 <code>value.toString()</code></td>
+<td>JDK8 <code>src.zip</code></td>
+</tr>
+<tr>
+<td><code>sun.tools.jconsole.inspector</code></td>
+<td><code>XTextField</code></td>
+<td><code>XTextField(Object)</code></td>
+<td><code>obj.toString()</code>（两次）</td>
+<td><code>jconsole.jar</code></td>
+</tr>
+<tr>
+<td><code>org.springframework.aop.framework.adapter</code></td>
+<td><code>UnknownAdviceTypeException</code></td>
+<td><code>UnknownAdviceTypeException(Object)</code></td>
+<td><code>StringBuilder.append(Object)</code></td>
+<td><code>spring-aop-5.3.31.jar</code></td>
+</tr>
+<tr>
+<td><code>org.springframework.core</code></td>
+<td><code>Constants.ConstantException</code></td>
+<td><code>ConstantException(String,String,Object)</code></td>
+<td><code>StringBuilder.append(Object)</code></td>
+<td><code>spring-core-5.3.31.jar</code></td>
+</tr>
+</tbody></table>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307042826329.png" srcset="/img/loading.gif" lazyload alt="image-20260307042826329"></p>
+<h3 id="分析"><a href="#分析" class="headerlink" title="分析"></a>分析</h3><h4 id="setter"><a href="#setter" class="headerlink" title="setter"></a>setter</h4><p>javax.swing.plaf.basic.BasicComboBoxEditor#setItem （有无参构造）</p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260306235413723.png" srcset="/img/loading.gif" lazyload alt="image-20260306235413723"></p>
+<p>也就是只要构造好jsonobject对象 或者 POJONode对象 然后调用这个setter。就行。</p>
+<p>javax.swing.plaf.metal.MetalComboBoxEditor.UIResource （有无参构造）</p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307023406669.png" srcset="/img/loading.gif" lazyload alt="image-20260307023406669"></p>
+<p>调用父类的setItem</p>
+<p>javax.swing.plaf.metal.MetalComboBoxEditor （有无参构造）</p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307023641341.png" srcset="/img/loading.gif" lazyload alt="image-20260307023641341"></p>
+<p>调用父类的setItem</p>
+<h4 id="构造函数"><a href="#构造函数" class="headerlink" title="构造函数"></a>构造函数</h4><p>javax.management.BadAttributeValueExpException#BadAttributeValueExpException</p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307011334649.png" srcset="/img/loading.gif" lazyload alt="image-20260307011334649"></p>
+<p>调用tostring</p>
+<p>javax.naming.ldap.Rdn#Rdn(java.lang.String, java.lang.Object)</p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307011730049.png" srcset="/img/loading.gif" lazyload alt="image-20260307011730049"></p>
+<p>type为&quot;&quot; ,进入throw，然后触发tostring</p>
+<p>sun.tools.jconsole.inspector.XTextField#XTextField(java.lang.Object)</p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307012819574.png" srcset="/img/loading.gif" lazyload alt="image-20260307012819574"></p>
+<p>org.springframework.aop.framework.adapter.UnknownAdviceTypeException </p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307013251822.png" srcset="/img/loading.gif" lazyload alt="image-20260307013251822"></p>
+<p>org.springframework.core.Constants.ConstantException </p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307013739642.png" srcset="/img/loading.gif" lazyload alt="image-20260307013739642"></p>
+<h3 id="实列"><a href="#实列" class="headerlink" title="实列"></a>实列</h3><h4 id="amf"><a href="#amf" class="headerlink" title="amf"></a>amf</h4><p>需要有无参构造</p>
+<pre><code class="hljs">	实战中碰到了amf反序列化，但是环境只有core包，没有common包，也就是只能基于setter进行挖掘。
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><strong>触发阶段</strong></th>
+<th><strong>核心方法 (Stack Frame)</strong></th>
+<th><strong>行为本质 (Action)</strong></th>
+<th><strong>语义变化 (Semantic Shift)</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1. 攻击入口</strong></td>
+<td><code>Amf3Input.readObject</code></td>
+<td><strong>反序列化启动</strong>：AMF 协议解析数据包，识别出需要实例化的目标类。</td>
+<td>从二进制流转化为 Java 对象。</td>
+</tr>
+<tr>
+<td><strong>2. 逻辑诱导</strong></td>
+<td><code>BeanProxy.setValue</code></td>
+<td><strong>自动化赋值</strong>：框架通过反射强行调用目标类的 <code>Setter</code> 方法。</td>
+<td>认为这是一个安全的“写数据”过程。</td>
+</tr>
+<tr>
+<td><strong>3. 陷阱引爆</strong></td>
+<td><code>BasicComboBoxEditor.setItem</code></td>
+<td><strong>隐式触发</strong>：Setter 内部为了处理逻辑，随手调用了参数的 <code>toString()</code>。</td>
+<td><strong>[关键转折]</strong>：从“存数据”变成了“展示数据”。</td>
+</tr>
+<tr>
+<td><strong>4. 链条放大</strong></td>
+<td><code>JSON.toJSONString</code></td>
+<td><strong>语义转换</strong>：Fastjson 接管了 <code>toString</code> 请求，将其转化为完整的序列化动作。</td>
+<td>从“单一展示”变成了“全量扫描”。</td>
+</tr>
+<tr>
+<td><strong>5. 最终执行</strong></td>
+<td><code>JdbcDataSource.getXXX</code></td>
+<td><strong>Getter 激活</strong>：为了生成 JSON，Fastjson 必须调用该对象所有的 <code>Getter</code>。</td>
+<td><strong>[最终爆炸]</strong>：原本安全的“读属性”触发了 RCE&#x2F;数据库连接。</td>
+</tr>
+</tbody></table>
+<p>flex.messaging.io.amf.Amf3Input#readScriptObject</p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307000015351.png" srcset="/img/loading.gif" lazyload alt="image-20260307000015351"></p>
+<p>当时构造方法参数map,这里是通过Properties然后设置</p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307000217694.png" srcset="/img/loading.gif" lazyload alt="image-20260307000217694"></p>
+<p>最后完成setter转getter链。</p>
+<h4 id="snakeyaml-利用构造函数-sttert触发getter"><a href="#snakeyaml-利用构造函数-sttert触发getter" class="headerlink" title="snakeyaml  利用构造函数&#x2F;sttert触发getter"></a>snakeyaml  利用构造函数&#x2F;sttert触发getter</h4><p>需要有无参构造</p>
+<table>
+<thead>
+<tr>
+<th><strong>阶段</strong></th>
+<th><strong>Payload 中的角色</strong></th>
+<th><strong>研究中的“语义陷阱”体现</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>诱导阶段</strong></td>
+<td><code>setItem</code></td>
+<td>看起来只是在设置一个属性（写操作），实际上是陷阱的开始。</td>
+</tr>
+<tr>
+<td><strong>语义转换</strong></td>
+<td><code>toString()</code></td>
+<td>这是一个<strong>隐式调用</strong>。开发者认为 <code>toString</code> 是无害的展示，但它在这里变成了“探测器”。</td>
+</tr>
+<tr>
+<td><strong>触发阶段</strong></td>
+<td><code>POJONode</code>&#x2F;jsonObject</td>
+<td>它打破了隔离，把“展示请求”转化为了“全量属性读取请求”。</td>
+</tr>
+<tr>
+<td><strong>爆炸阶段</strong></td>
+<td><code>JdbcDataSource</code></td>
+<td><code>getXXX</code> 被强制调用而执行。</td>
+</tr>
+</tbody></table>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307005309856.png" srcset="/img/loading.gif" lazyload alt="image-20260307005309856"></p>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307011445568.png" srcset="/img/loading.gif" lazyload alt="image-20260307011445568"></p>
+<h4 id="fastjosn2-需要JSONReader-autoTypeFilter-配合包名-且不在黑名单）"><a href="#fastjosn2-需要JSONReader-autoTypeFilter-配合包名-且不在黑名单）" class="headerlink" title="fastjosn2 (需要JSONReader.autoTypeFilter 配合包名,且不在黑名单）"></a>fastjosn2 (需要JSONReader.autoTypeFilter 配合包名,且不在黑名单）</h4><p>不需要无参数构造, 但是不一定能实列 </p>
+<table>
+<thead>
+<tr>
+<th><strong>环节</strong></th>
+<th><strong>关键组件</strong></th>
+<th><strong>触发机制 (Trigger)</strong></th>
+<th><strong>技术本意 (Original Intent)</strong></th>
+<th><strong>攻击语义 (Exploit Semantics)</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>入口 (Source)</strong></td>
+<td><code>BasicComboBoxEditor</code></td>
+<td><strong><code>setItem(Object)</code></strong></td>
+<td>UI 组件的属性赋值，用于在编辑器中显示对象。</td>
+<td><strong>受控注入点</strong>：强制框架调用此 Setter 并传入恶意对象。</td>
+</tr>
+<tr>
+<td><strong>跳板 (Bridge)</strong></td>
+<td><code>Object.toString()</code></td>
+<td><strong>隐式方法调用</strong></td>
+<td>Java 基础契约，用于获取对象的字符串表示。</td>
+<td><strong>逻辑切换器</strong>：从安全的“数据存储”语义跳转到“数据展示”语义。</td>
+</tr>
+<tr>
+<td><strong>放大 (Amplifier)</strong></td>
+<td><code>fastjson2.JSONObject</code></td>
+<td><strong>递归序列化</strong></td>
+<td>将 Map 结构转化为 JSON 字符串，便于调试或传输。</td>
+<td><strong>全量探测器</strong>：强制对嵌套的 <code>JdbcDataSource</code> 进行全属性 Getter 调用。</td>
+</tr>
+<tr>
+<td><strong>终点 (Sink)</strong></td>
+<td><code>H2 JdbcDataSource</code></td>
+<td><strong><code>getConn...()</code></strong></td>
+<td>获取数据库连接，属于标准的属性访问。</td>
+<td><strong>远程代码执行 (RCE)</strong>：触发 <code>INIT</code> 参数中的恶意 SQL 别名执行。</td>
+</tr>
+</tbody></table>
+<p><img src="/2026/12/04/Java-Setter%E6%96%B9%E6%B3%95%E6%88%96%E6%9E%84%E9%80%A0%E8%BD%ACGetter/image-20260307042138265.png" srcset="/img/loading.gif" lazyload alt="image-20260307042138265"></p>
+<p>。。。 </p>
+<p>其他的反序列化setter 也能这样处理</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/java%E5%8F%8D%E5%BA%8F%E5%88%97%E5%8C%96/" class="print-no-link">#java反序列化</a>
+      
+        <a href="/tags/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1/" class="print-no-link">#代码审计</a>
+      
+        <a href="/tags/gadget/" class="print-no-link">#gadget</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Java Setter方法或构造转Getter</div>
+      <div>https://unam4.github.io/2026/12/04/Java-Setter方法或构造转Getter/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>unam4</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月4日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/04/jdbcurl%E4%B8%8D%E5%8F%AF%E6%8E%A7%E4%B8%8B-%E5%88%A9%E7%94%A8mysql%E7%89%B9%E6%80%A7rce/" title="jdbcurl不可控下，利用mysql特性rce">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">jdbcurl不可控下，利用mysql特性rce</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/04/%E5%B8%86%E8%BD%AF%E9%9B%86%E7%BE%A4-rce/" title="帆软集群 rce">
+                        <span class="hidden-mobile">帆软集群 rce</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+  <script type="text/javascript">
+    Fluid.utils.loadComments('#comments', function() {
+      var light = 'github-light';
+      var dark = 'github-dark';
+      var schema = document.documentElement.getAttribute('data-user-color-scheme');
+      if (schema === 'dark') {
+        schema = dark;
+      } else {
+        schema = light;
+      }
+      window.UtterancesThemeLight = light;
+      window.UtterancesThemeDark = dark;
+      var s = document.createElement('script');
+      s.setAttribute('src', 'https://utteranc.es/client.js');
+      s.setAttribute('repo', 'unam4/unam4-commect');
+      s.setAttribute('issue-term', 'pathname');
+      
+      s.setAttribute('label', 'utterances');
+      
+      s.setAttribute('theme', schema);
+      s.setAttribute('crossorigin', 'anonymous');
+      document.getElementById('comments').appendChild(s);
+    })
+  </script>
+  <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+  
+</div>
+
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
